@@ -794,7 +794,7 @@ function editRechnung(orig, opts={}){
       rstate.settings.counters[counterKey(r.datum)] = parseInt(r.nummer.replace(/^.*?(\d+)$/,"$1")) || n; await rSaveSettings();
       fNr.value = r.nummer; fNr.readOnly = false; P.title.textContent = r.nummer;
     }
-    await persist(); drawActions(); preview(r);
+    await persist(); drawActions(); exportPdf(r); preview(r);
   }
 
   // Aktionen
@@ -802,11 +802,12 @@ function editRechnung(orig, opts={}){
   function drawActions(){
     actBox.textContent = "";
     const [st, cls] = rStatus(r);
-    if (!r.nummer) actBox.append(el("button",{class:"pillbtn blue big",type:"button",onclick:finalize}, "Rechnung erstellen"), el("p",{class:"caption",style:"text-align:center",text:"Vergibt die nächste Rechnungsnummer ("+formatNr(fDatum.value||today(), nextNr(fDatum.value||today()))+") und zeigt das PDF."}));
+    if (!r.nummer) actBox.append(el("button",{class:"pillbtn blue big",type:"button",onclick:finalize}, "Rechnung erstellen"), el("p",{class:"caption",style:"text-align:center",text:"Vergibt die nächste Rechnungsnummer ("+formatNr(fDatum.value||today(), nextNr(fDatum.value||today()))+") und speichert das PDF direkt."}));
     else actBox.append(el("div",{class:"statusline"}, el("span",{class:"pill "+cls,text:st}), el("span",{text: r.bezahltAm ? "bezahlt am "+dDE(r.bezahltAm) : "fällig am "+dDE(r.faellig)})));
     const g = el("div",{class:"group"});
     const btn = (label, fn, cls2) => el("button",{class:"cell "+(cls2||"blue"),type:"button",onclick:fn}, label);
-    g.append(btn(r.nummer ? "PDF ansehen & teilen" : "Vorschau als Entwurf", async () => { if (!collect()) return; if (r.nummer) await persist(); preview(r); }));
+    if (r.nummer) g.append(btn("PDF exportieren", async () => { if (!collect()) return; await persist(); exportPdf(r); }));
+    g.append(btn(r.nummer ? "Vorschau & Bild-Export" : "Vorschau als Entwurf", async () => { if (!collect()) return; if (r.nummer) await persist(); preview(r); }));
     if (r.nummer && !r.bezahltAm) g.append(btn("Als bezahlt markieren", () => payDialog()));
     if (r.bezahltAm) g.append(btn("Zahlung zurücknehmen", async () => { await unbookIncome(r); r.bezahltAm = null; await persist(); drawActions(); toast("Zahlung zurückgenommen"); }));
     g.append(btn("Duplizieren", async () => { if (!collect()) return; if (dirty || isNew) await persist(); P.close();
@@ -987,21 +988,44 @@ async function buildPdf(r){
   return await doc.save();
 }
 
+async function exportPdf(r){
+  toast("PDF wird erstellt …");
+  let bytes; try { bytes = await buildPdf(r); } catch { return toast("PDF konnte nicht erstellt werden. Beim ersten Mal braucht die App Internet."); }
+  await saveFile(pdfName(r), new Blob([bytes], {type:"application/pdf"}), "application/pdf");
+}
+async function exportPng(r, bytes){
+  toast("Bild wird erstellt …");
+  try {
+    const lib = await ensurePdfJs(); const pdf = await lib.getDocument({data: bytes.slice(0)}).promise, scale = 300/72, base = pdfName(r).replace(/\.pdf$/,"");
+    const files = [];
+    for (let i = 1; i <= pdf.numPages; i++){
+      const page = await pdf.getPage(i), vp = page.getViewport({scale}), c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+      await page.render({canvasContext:ctx, viewport:vp}).promise;
+      const blob = await new Promise(res => c.toBlob(res, "image/png"));
+      files.push(new File([blob], base + (pdf.numPages > 1 ? "_Seite-"+i : "") + ".png", {type:"image/png"}));
+    }
+    if (files.length > 1 && !IN_CLAUDE && navigator.canShare && navigator.canShare({files})){ try { await navigator.share({files}); return; } catch(e){ if (e.name === "AbortError") return; } }
+    for (const f of files) await saveFile(f.name, f, "image/png");
+  } catch { toast("Bild konnte nicht erstellt werden."); }
+}
 async function preview(r){
   const P = panel(r.nummer || "Entwurf", {cancelLabel:"Fertig", wide:true});
   const stat = el("div",{class:"scanstate"}, el("span",{class:"spin"}), el("span",{text:"PDF wird erstellt …"}));
   const pagesBox = el("div",{class:"pdfpages"});
-  const share = el("button",{class:"pillbtn blue",type:"button",disabled:true}, "PDF sichern / teilen");
-  P.body.append(el("div",{class:"row",style:"display:flex;gap:8px;flex-wrap:wrap;justify-content:center"}, share), stat, pagesBox);
+  const share = el("button",{class:"pillbtn blue",type:"button",disabled:true}, "PDF exportieren");
+  const png = el("button",{class:"pillbtn gray",type:"button",disabled:true}, "Als Bild (PNG, 300 dpi)");
+  P.body.append(el("div",{class:"row",style:"display:flex;gap:8px;flex-wrap:wrap;justify-content:center"}, share, png), stat, pagesBox);
   let bytes;
   try { bytes = await buildPdf(r); }
   catch { stat.className = "scanstate err"; stat.textContent = "PDF konnte nicht erstellt werden. Beim ersten Mal braucht die App Internet."; return; }
   share.disabled = false; share.onclick = () => saveFile(pdfName(r), new Blob([bytes], {type:"application/pdf"}), "application/pdf");
+  png.disabled = false; png.onclick = () => exportPng(r, bytes);
   try {
     const lib = await ensurePdfJs(); const pdf = await lib.getDocument({data: bytes.slice(0)}).promise;
     stat.remove();
     for (let i = 1; i <= pdf.numPages; i++){
-      const page = await pdf.getPage(i), w = Math.min(pagesBox.clientWidth || 600, 760), vp0 = page.getViewport({scale:1}), scale = (w / vp0.width) * Math.min(2, window.devicePixelRatio || 1);
+      const page = await pdf.getPage(i), w = Math.min(pagesBox.clientWidth || 600, 760), vp0 = page.getViewport({scale:1}), scale = (w / vp0.width) * Math.min(3, Math.max(2, window.devicePixelRatio || 1));
       const vp = page.getViewport({scale}), c = el("canvas",{class:"pdfpage"}); c.width = vp.width; c.height = vp.height;
       await page.render({canvasContext:c.getContext("2d"), viewport:vp}).promise; pagesBox.append(c);
     }

@@ -1,6 +1,6 @@
 // Belegbuch Service Worker – offline nutzbar
-const CACHE = "belegbuch-081e4ecf";
-const SHELL = ["./", "index.html", "styles.css?v=081e4ecf", "app.js?v=081e4ecf", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
+const CACHE = "belegbuch-a7c3e210";
+const SHELL = ["./", "index.html", "styles.css?v=a7c3e210", "app.js?v=a7c3e210", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("belegbuch-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

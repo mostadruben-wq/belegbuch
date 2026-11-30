@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Belegbuch</title>
+<meta name="description" content="Belege, Kassenbons und Rechnungen für die Selbstständigkeit erfassen, scannen und exportieren.">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Belegbuch">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css?v=081e4ecf">
+</head>
+<body>
+<header class="navbar" id="navbar">
+  <div class="navin">
+    <div class="wordmark" aria-label="belegbuch">beleg<b>buch</b></div>
+    <span class="yearpill"><span id="yearLabel">2026</span><select id="year" aria-label="Jahr wählen"></select></span>
+    <button class="navbtn" type="button" id="navAdd" aria-label="Beleg hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <div id="status"></div>
+
+  <!-- ÜBERSICHT -->
+  <section class="view" id="v-start">
+    <h1 class="largetitle">Übersicht<small id="subtitle">Belege für deine Selbstständigkeit</small></h1>
+    <div class="scancard">
+      <div>
+        <h2>Beleg scannen</h2>
+        <p>Kassenbon oder Rechnung fotografieren. Datum, Händler, Betrag und MwSt werden automatisch erkannt.</p>
+      </div>
+      <div class="row">
+        <button class="pillbtn white" type="button" data-act="camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto aufnehmen</button>
+        <button class="pillbtn glass" type="button" data-act="file">Datei oder PDF</button>
+        <button class="pillbtn glass" type="button" data-act="manual">Manuell</button>
+      </div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="todo" id="todo"></div>
+    <div class="section">
+      <div class="head"><h2>Monatsverlauf</h2><span class="caption" id="chartsub" style="padding:0"></span></div>
+      <div class="chartcard"><div class="chartbox" id="chart"></div>
+        <div class="legend"><span><i style="background:var(--blue)"></i>Ausgaben</span><span><i style="background:var(--bar-in)"></i>Einnahmen</span></div></div>
+    </div>
+    <div class="section">
+      <div class="head"><h2>Ausgaben nach Kategorie</h2></div>
+      <div class="group" id="cats"></div>
+    </div>
+    <div class="section">
+      <div class="head"><h2>Zuletzt erfasst</h2><a href="#belege">Alle</a></div>
+      <div id="recent"></div>
+    </div>
+  </section>
+
+  <!-- BELEGE -->
+  <section class="view" id="v-belege" hidden>
+    <h1 class="largetitle">Belege</h1>
+    <div class="searchbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="fq" placeholder="Händler, Beschreibung, Nummer" aria-label="Belege durchsuchen"></div>
+    <div class="segmented" role="group" aria-label="Art" id="ftyp">
+      <button type="button" data-v="all" aria-pressed="true">Alle</button><button type="button" data-v="aus" aria-pressed="false">Ausgaben</button><button type="button" data-v="ein" aria-pressed="false">Einnahmen</button>
+    </div>
+    <div class="filterrow">
+      <span class="selpill"><span id="fmonthL">Ganzes Jahr</span><select id="fmonth" aria-label="Monat"></select></span>
+      <span class="selpill"><span id="fkatL">Alle Kategorien</span><select id="fkat" aria-label="Kategorie"></select></span>
+      <span id="fflags" style="display:contents"></span>
+    </div>
+    <div class="sumline" id="fsum"></div>
+    <div id="list" class="view" style="gap:18px"></div>
+  </section>
+
+  <!-- RECHNUNGEN -->
+  <section class="view" id="v-rechnungen" hidden>
+    <h1 class="largetitle">Rechnungen</h1>
+    <div id="rSetup"></div>
+    <div class="kpis" id="rKpis"></div>
+    <div class="segmented" role="group" aria-label="Rechnungen oder Kunden" id="rSeg"><button type="button" data-v="rechnungen" aria-pressed="true">Rechnungen</button><button type="button" data-v="kunden" aria-pressed="false">Kunden</button></div>
+    <div class="searchbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="rq" placeholder="Nummer, Kunde, Betreff" aria-label="Rechnungen durchsuchen"></div>
+    <div id="rList" class="view" style="gap:18px"></div>
+    <div class="group"><button class="cell" type="button" id="rVorlageBtn"><span class="ic" style="background:#1d3557"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg></span><span class="grow"><span class="t">Rechnungsvorlage</span><span class="s" id="rVorlageS">Briefpapier, Bankdaten, Steuernummer, Nummernkreis</span></span><svg class="chev" viewBox="0 0 8 13"><path d="M1 1l5.5 5.5L1 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
+  </section>
+
+  <!-- MEHR -->
+  <section class="view" id="v-mehr" hidden>
+    <h1 class="largetitle">Mehr</h1>
+    <div class="section">
+      <p class="caption up">Export für Steuer &amp; Steuerberater</p>
+      <div class="group">
+        <button class="cell" type="button" id="exCsv"><span class="ic" style="background:#2d62f2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg></span><span class="grow"><span class="t">Belegliste als CSV</span><span class="s" id="exCsvS">Alle Belege des Jahres für Excel oder Numbers</span></span><svg class="chev" viewBox="0 0 8 13"><path d="M1 1l5.5 5.5L1 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button class="cell" type="button" id="exEuer"><span class="ic" style="background:#1d3557"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-6"/></svg></span><span class="grow"><span class="t">EÜR-Übersicht als CSV</span><span class="s">Einnahmen und Ausgaben nach Kategorie</span></span><svg class="chev" viewBox="0 0 8 13"><path d="M1 1l5.5 5.5L1 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button class="cell" type="button" id="exFotos"><span class="ic" style="background:#457b9d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg></span><span class="grow"><span class="t">Belegfotos exportieren</span><span class="s">Alle Fotos und PDFs des Jahres, nach Belegnummer benannt</span></span><svg class="chev" viewBox="0 0 8 13"><path d="M1 1l5.5 5.5L1 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </div>
+    </div>
+    <div class="section">
+      <p class="caption up">EÜR-Vorschau <span id="euerYear"></span></p>
+      <div class="group euer" id="euer"></div>
+    </div>
+    <div class="section">
+      <p class="caption up">Einstellungen</p>
+      <div class="group">
+        <label class="cell"><span class="lbl">Name</span><input type="text" id="sFirma" placeholder="Unternehmen / Name" autocomplete="organization"></label>
+        <label class="cell"><span class="grow">Kleinunternehmer (§ 19 UStG)</span><span class="toggle"><input type="checkbox" id="sKlein"><span></span></span></label>
+      </div>
+      <p class="caption">Als Kleinunternehmer weist du keine Umsatzsteuer aus. Alle Beträge zählen dann brutto.</p>
+    </div>
+    <div class="section">
+      <p class="caption up">Datensicherung</p>
+      <div class="group">
+        <button class="cell blue" type="button" id="bkExport">Sicherung erstellen</button>
+        <button class="cell blue" type="button" id="bkImport">Sicherung wiederherstellen</button>
+        <div class="cell" id="bkConfirm" hidden></div>
+        <div class="cell"><span class="grow">Speicher</span><span class="v" id="storageInfo">–</span></div>
+      </div>
+      <p class="caption" id="storageNote">Deine Belege liegen nur auf diesem Gerät. Erstelle regelmäßig eine Sicherung und lege sie z. B. in iCloud Drive ab.</p>
+    </div>
+    <div class="section">
+      <p class="caption up">Gut zu wissen</p>
+      <div class="group"><ul class="tips">
+        <li>Buchungsbelege musst du 8 Jahre aufbewahren. Ein Foto reicht, wenn es vollständig und gut lesbar ist.</li>
+        <li>Bewirtungen: 70 % des Nettobetrags sind absetzbar. Anlass und Teilnehmer müssen notiert sein.</li>
+        <li>Geräte bis 800 € netto (GWG) kannst du sofort absetzen, teurere werden über mehrere Jahre abgeschrieben.</li>
+        <li>Rechnungen über 250 € brutto brauchen u. a. deinen Namen, die Steuernummer des Ausstellers und den Steuerbetrag.</li>
+        <li>Die Auswertungen sind eine Hilfe für die Buchhaltung, keine Steuerberatung.</li>
+      </ul></div>
+    </div>
+    <p class="caption" style="text-align:center">belegbuch · Version <span id="appVersion"></span></p>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Ansichten">
+  <div class="in">
+    <a href="#start" data-view="start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Übersicht</a>
+    <a href="#belege" data-view="belege"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Belege</a>
+    <button class="scan" type="button" data-act="camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg>Scannen</button>
+    <a href="#rechnungen" data-view="rechnungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Rechnungen</a>
+    <a href="#mehr" data-view="mehr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>Mehr</a>
+  </div>
+</nav>
+
+<input type="file" id="inCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="inFile" accept="image/*,application/pdf" hidden>
+<input type="file" id="inBackup" accept="application/json,.json" hidden>
+
+<div class="overlay" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+    <div class="sheethead">
+      <button class="navbtn" type="button" id="shCancel" style="justify-self:start">Abbrechen</button>
+      <h2 id="shTitle">Neuer Beleg</h2>
+      <button class="navbtn" type="button" id="shSave">Sichern</button>
+    </div>
+    <div class="sheetbody">
+      <div class="photo" id="photo"></div>
+      <div class="segmented" role="group" aria-label="Art" id="fTyp"><button type="button" data-typ="aus" aria-pressed="true">Ausgabe</button><button type="button" data-typ="ein" aria-pressed="false">Einnahme</button></div>
+      <form id="form" autocomplete="off" class="view" style="gap:22px">
+        <div class="group">
+          <label class="cell" id="cDatum"><span class="lbl">Datum</span><input type="date" id="fDatum" required></label>
+          <label class="cell" id="cPartner"><span class="lbl" id="lPartner">Händler</span><input type="text" id="fPartner" placeholder="z. B. Bauhaus"></label>
+          <label class="cell" id="cBeschr"><span class="lbl">Beschreibung</span><input type="text" id="fBeschr" placeholder="Was wurde gekauft?"></label>
+          <label class="cell" id="cKat"><span class="lbl">Kategorie</span><select id="fKat"></select></label>
+        </div>
+        <div class="group">
+          <label class="cell" id="cBrutto"><span class="lbl">Betrag brutto</span><input type="text" id="fBrutto" inputmode="decimal" placeholder="0,00 €" class="num"></label>
+          <label class="cell" id="cSatz"><span class="lbl">MwSt-Satz</span><select id="fSatz"><option value="19">19 %</option><option value="7">7 %</option><option value="0">0 % / keine</option><option value="mix">gemischt</option></select></label>
+          <label class="cell" id="cUst" hidden><span class="lbl">USt gesamt</span><input type="text" id="fUst" inputmode="decimal" placeholder="0,00 €" class="num"></label>
+          <label class="cell" id="cZahl"><span class="lbl">Zahlart</span><select id="fZahl"><option value="ec">EC-Karte</option><option value="bar">Bar</option><option value="kreditkarte">Kreditkarte</option><option value="ueberweisung">Überweisung</option><option value="paypal">PayPal</option><option value="lastschrift">Lastschrift</option><option value="offen">Noch offen</option></select></label>
+          <label class="cell" id="cNr"><span class="lbl">Beleg-Nr.</span><input type="text" id="fNr" placeholder="optional"></label>
+        </div>
+        <div class="group sumgroup" id="calc"></div>
+        <div class="group" id="bewirtung" hidden>
+          <label class="cell"><span class="lbl">Anlass</span><input type="text" id="fAnlass" placeholder="z. B. Projektbesprechung"></label>
+          <label class="cell"><span class="lbl">Teilnehmer</span><input type="text" id="fTeiln" placeholder="Namen, Firma"></label>
+        </div>
+        <div id="hints" class="view" style="gap:8px"></div>
+        <div class="group">
+          <label class="cell"><textarea id="fNotiz" placeholder="Notiz, z. B. Projekt oder Kunde"></textarea></label>
+          <label class="cell"><span class="grow">Geprüft</span><span class="toggle"><input type="checkbox" id="fGeprueft"><span></span></span></label>
+        </div>
+        <div class="group" id="delGroup"></div>
+      </form>
+    </div>
+  </div>
+</div>
+<div class="viewer" id="viewer" hidden><img id="viewerImg" alt="Beleg in voller Größe"></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script src="app.js?v=081e4ecf"></script>
+</body>
+</html>
